@@ -185,11 +185,39 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100" />
                                 <DataGridTextColumn Header="Matrícula" Binding="{Binding Matricula}" Width="120" />
-                                <DataGridTextColumn Header="Pasta" Binding="{Binding Pasta}" Width="*" MinWidth="130" />
+                                <DataGridTextColumn Header="Pasta" Binding="{Binding Pasta}" Width="*" MinWidth="130">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="PDFs" Binding="{Binding QuantidadePdfs}" Width="60" />
-                                <DataGridTextColumn Header="Modelos identificados" Binding="{Binding ModelosEncontrados}" Width="2*" MinWidth="220" />
-                                <DataGridTextColumn Header="Pendências" Binding="{Binding Pendencias}" Width="2*" MinWidth="220" />
-                                <DataGridTextColumn Header="Páginas ind. / mescl." Binding="{Binding Paginas}" Width="125" />
+                                <DataGridTextColumn Header="Modelos identificados" Binding="{Binding ModelosEncontrados}" Width="2*" MinWidth="220">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Pendências" Binding="{Binding Pendencias}" Width="2*" MinWidth="220">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Páginas ind. / mescl." Binding="{Binding Paginas}" Width="125">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
