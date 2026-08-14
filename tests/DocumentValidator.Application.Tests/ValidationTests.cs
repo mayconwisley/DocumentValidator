@@ -10,10 +10,37 @@ namespace DocumentValidator.Application.Tests;
 public sealed class ValidationTests
 {
     [Fact]
-    public void Identifier_EncontraCodigoSemDiferenciarCaixa()
+    public void Identifier_ExtraiCodigoDoPrimeiroSegmentoDoNome()
     {
-        var models = Catalog([DocumentModel.Create("FPDO100", "Contrato", true, 1, null)]);
-        Assert.Equal("FPDO100", new DocumentModelIdentifier().Identify("fpdo100_123.pdf", models));
+        var models = Catalog([DocumentModel.Create("FPDO300", "Contrato", true, 1, null)]);
+        Assert.Equal("FPDO300", new DocumentModelIdentifier().Identify("000-FPDO300.COL-00202836.PDF", models));
+    }
+
+    [Fact]
+    public void FileNameParser_ExtraiMatriculaIndependentementeDoMarcador()
+    {
+        var col = DocumentFileNameParser.Parse("000-FPDO300.COL-00202836.PDF");
+        var marcadorAlternativo = DocumentFileNameParser.Parse("000-FPDO300.ADM-00202836.PDF");
+
+        Assert.Equal("FPDO300", col.ModelCode);
+        Assert.Equal("00202836", col.Registration);
+        Assert.Equal("00202836", marcadorAlternativo.Registration);
+    }
+    [Theory]
+    [InlineData("000-FPDO300.COL-00202836.PDF")]
+    [InlineData("000-FPDO300.ADM-00202836.PDF")]
+    [InlineData("000-FPDO300.OUTRO-00202836.PDF")]
+    public void Identifier_IgnoraOSegmentoAposOPrimeiroPonto(string fileName)
+    {
+        var models = Catalog([DocumentModel.Create("FPDO300", "Contrato", true, 1, null)]);
+        Assert.Equal("FPDO300", new DocumentModelIdentifier().Identify(fileName, models));
+    }
+
+    [Fact]
+    public void Identifier_NaoIdentificaNomeForaDoPadrao()
+    {
+        var models = Catalog([DocumentModel.Create("FPDO300", "Contrato", true, 1, null)]);
+        Assert.Null(new DocumentModelIdentifier().Identify("FPDO300_00202836.PDF", models));
     }
 
     [Fact]
@@ -40,7 +67,7 @@ public sealed class ValidationTests
     public async Task ValidateFolder_IndicaDuplicidadeEDesconhecido()
     {
         var model = DocumentModel.Create("FPDO100", "Contrato", true, 1, null);
-        var files = new[] { "FPDO100_A.pdf", "FPDO100_B.pdf", "OUTRO.pdf" };
+        var files = new[] { "000-FPDO100.COL-A.pdf", "001-FPDO100.COL-B.pdf", "OUTRO.pdf" };
         var result = await Validate([model], files);
         Assert.Equal(FolderValidationStatus.Divergent, result.Status);
         Assert.Contains(result.Issues, x => x.Type == ValidationIssueType.DuplicateDocument);
@@ -51,7 +78,7 @@ public sealed class ValidationTests
     public async Task ValidateFolder_IndicaConteudoIncompativel()
     {
         var model = DocumentModel.Create("FPDO100", "Contrato", true, 1, "CONTRATO DE TRABALHO");
-        var result = await Validate([model], ["FPDO100_A.pdf"], new Dictionary<string, PdfReadResult> { ["FPDO100_A.pdf"] = new(1, ["texto divergente"]) });
+        var result = await Validate([model], ["000-FPDO100.COL-A.pdf"], new Dictionary<string, PdfReadResult> { ["000-FPDO100.COL-A.pdf"] = new(1, ["texto divergente"]) });
         Assert.Equal(FolderValidationStatus.Divergent, result.Status);
         Assert.Contains(result.Issues, x => x.Type == ValidationIssueType.ContentMismatch);
     }
@@ -60,8 +87,8 @@ public sealed class ValidationTests
     public async Task ValidateFolder_ValidaPdfMescladoEIgnoraPaginaDeAssinatura()
     {
         var model = DocumentModel.Create("FPDO100", "Contrato", true, 1, null);
-        var reads = new Dictionary<string, PdfReadResult> { ["FPDO100_A.pdf"] = new(2, ["a", "b"]), ["ADMISSAO.pdf"] = new(3, ["a", "b", "Este documento foi assinado com certificado digital"]) };
-        var result = await Validate([model], ["FPDO100_A.pdf", "ADMISSAO.pdf"], reads);
+        var reads = new Dictionary<string, PdfReadResult> { ["000-FPDO100.COL-A.pdf"] = new(2, ["a", "b"]), ["ADMISSAO.pdf"] = new(3, ["a", "b", "Este documento foi assinado com certificado digital"]) };
+        var result = await Validate([model], ["000-FPDO100.COL-A.pdf", "ADMISSAO.pdf"], reads);
         Assert.Equal(FolderValidationStatus.Complete, result.Status);
         Assert.Equal(2, result.MergedPages);
     }
@@ -70,7 +97,7 @@ public sealed class ValidationTests
     public async Task ValidateFolder_FalhaDePdfNaoInterrompePasta()
     {
         var model = DocumentModel.Create("FPDO100", "Contrato", true, 1, null);
-        var result = await Validate([model], ["FPDO100_A.pdf"], errors: new HashSet<string> { "FPDO100_A.pdf" });
+        var result = await Validate([model], ["000-FPDO100.COL-A.pdf"], errors: new HashSet<string> { "000-FPDO100.COL-A.pdf" });
         Assert.Equal(FolderValidationStatus.Error, result.Status);
         Assert.Contains(result.Issues, x => x.Type == ValidationIssueType.PdfReadError);
     }
@@ -79,7 +106,7 @@ public sealed class ValidationTests
     public async Task ValidateFolder_RespeitaCancelamento()
     {
         var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        await Assert.ThrowsAsync<OperationCanceledException>(() => Validate([DocumentModel.Create("FPDO100", "Contrato", true, 1, null)], ["FPDO100.pdf"], cancellationToken: cancellation.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Validate([DocumentModel.Create("FPDO100", "Contrato", true, 1, null)], ["000-FPDO100.COL-001.pdf"], cancellationToken: cancellation.Token));
     }
 
     private static async Task<FolderValidationResult> Validate(IReadOnlyList<DocumentModel> models, IReadOnlyList<string> names, Dictionary<string, PdfReadResult>? reads = null, IReadOnlySet<string>? errors = null, CancellationToken cancellationToken = default)

@@ -25,6 +25,7 @@ public partial class App : System.Windows.Application
         serviceCollection.AddDocumentValidatorInfrastructure(Path.Combine(dataDirectory, "document-validator.db"));
         serviceCollection.AddSingleton<IFolderPickerService, FolderPickerService>();
         serviceCollection.AddSingleton<IDialogService, DialogService>();
+        serviceCollection.AddSingleton<IThemeService, ThemeService>();
         serviceCollection.AddTransient<DocumentModelIdentifier>();
         serviceCollection.AddTransient<MergedPdfValidator>();
         serviceCollection.AddTransient<ValidateFolderUseCase>();
@@ -37,6 +38,7 @@ public partial class App : System.Windows.Application
         _services = serviceCollection.BuildServiceProvider();
         try
         {
+            _services.GetRequiredService<IThemeService>().Initialize();
             await using var scope = _services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DocumentValidatorDbContext>().Database.MigrateAsync();
             new MainWindow(_services.GetRequiredService<MainViewModel>()).Show();

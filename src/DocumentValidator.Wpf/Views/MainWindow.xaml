@@ -1,10 +1,214 @@
-<Window x:Class="DocumentValidator.Wpf.Views.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Validador de Documentos PDF" Height="700" Width="1200" MinHeight="520" MinWidth="900">
-  <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <StackPanel Orientation="Horizontal" Margin="0,0,0,12"><TextBlock Text="Pasta raiz:" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox Width="620" Text="{Binding RootPath, UpdateSourceTrigger=PropertyChanged}"/><Button Content="Selecionar" Command="{Binding SelectFolderCommand}" Margin="8,0,16,0"/><Button Content="Analisar" Command="{Binding AnalyzeCommand}"/><Button Content="Cancelar" Command="{Binding CancelCommand}" Margin="8,0" IsEnabled="{Binding IsAnalyzing}"/><Button Content="Exportar CSV" Command="{Binding ExportCsvCommand}"/></StackPanel>
-    <TabControl Grid.Row="1"><TabItem Header="Análise"><Grid Margin="0,8,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <UniformGrid Columns="6" Margin="0,0,0,12"><StackPanel><TextBlock Text="Pastas analisadas"/><TextBlock Text="{Binding AnalyzedFolders}" FontSize="20"/></StackPanel><StackPanel><TextBlock Text="Completas"/><TextBlock Text="{Binding CompleteFolders}" FontSize="20"/></StackPanel><StackPanel><TextBlock Text="Incompletas"/><TextBlock Text="{Binding IncompleteFolders}" FontSize="20"/></StackPanel><StackPanel><TextBlock Text="Divergentes"/><TextBlock Text="{Binding DivergentFolders}" FontSize="20"/></StackPanel><StackPanel><TextBlock Text="Erros"/><TextBlock Text="{Binding ErrorFolders}" FontSize="20"/></StackPanel><StackPanel><TextBlock Text="Tempo total"/><TextBlock Text="{Binding TotalTime}" FontSize="20"/></StackPanel></UniformGrid>
-      <DataGrid Grid.Row="1" ItemsSource="{Binding Results}" IsReadOnly="True" AutoGenerateColumns="False"><DataGrid.Columns><DataGridTextColumn Header="Pasta" Binding="{Binding Pasta}"/><DataGridTextColumn Header="PDFs" Binding="{Binding QuantidadePdfs}"/><DataGridTextColumn Header="Modelos encontrados" Binding="{Binding ModelosEncontrados}" Width="*"/><DataGridTextColumn Header="Ausentes" Binding="{Binding Ausentes}"/><DataGridTextColumn Header="Duplicados" Binding="{Binding Duplicados}"/><DataGridTextColumn Header="Não reconhecidos" Binding="{Binding NaoReconhecidos}"/><DataGridTextColumn Header="PDF mesclado" Binding="{Binding PdfMesclado}"/><DataGridTextColumn Header="Páginas individuais" Binding="{Binding PaginasIndividuais}"/><DataGridTextColumn Header="Páginas mesclado" Binding="{Binding PaginasMesclado}"/><DataGridTextColumn Header="Status" Binding="{Binding Status}"/><DataGridTextColumn Header="Observações" Binding="{Binding Observacoes}" Width="2*"/></DataGrid.Columns></DataGrid>
-    </Grid></TabItem><TabItem Header="Modelos"><ContentControl Content="{Binding DocumentModels}"><ContentControl.ContentTemplate><DataTemplate><Grid DataContext="{Binding}" Margin="8"><Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Código"/><TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Text="Nome" Margin="0,8,0,0"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/><CheckBox Content="Obrigatório" IsChecked="{Binding IsRequired}" Margin="0,8,0,0"/><TextBlock Text="Ocorrências esperadas"/><TextBox Text="{Binding ExpectedOccurrences}"/><TextBlock Text="Assinatura de conteúdo" Margin="0,8,0,0"/><TextBox Text="{Binding ContentSignature}" Height="70" AcceptsReturn="True" TextWrapping="Wrap"/><CheckBox Content="Ativo" IsChecked="{Binding IsActive}" Margin="0,8,0,0"/><StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button Content="Salvar" Command="{Binding SaveCommand}"/><Button Content="Limpar" Command="{Binding ClearCommand}" Margin="8,0"/><Button Content="Desativar" Command="{Binding DeactivateCommand}"/></StackPanel></StackPanel><DataGrid Grid.Column="1" Margin="16,0,0,0" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutoGenerateColumns="False" IsReadOnly="True"><DataGrid.Columns><DataGridTextColumn Header="Código" Binding="{Binding Code}"/><DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*"/><DataGridCheckBoxColumn Header="Obrigatório" Binding="{Binding IsRequired}"/><DataGridTextColumn Header="Ocorrências" Binding="{Binding ExpectedOccurrences}"/><DataGridCheckBoxColumn Header="Ativo" Binding="{Binding IsActive}"/></DataGrid.Columns></DataGrid></Grid></DataTemplate></ContentControl.ContentTemplate></ContentControl></TabItem></TabControl>
-    <TextBlock Grid.Row="2" Margin="0,10,0,0" Text="{Binding ProgressText}" />
-  </Grid>
+<Window x:Class="DocumentValidator.Wpf.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Validador de Documentos PDF"
+        Height="700"
+        Width="1280"
+        MinHeight="550"
+        MinWidth="980"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="25" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16" Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Image Source="{Binding BrandLogo}"
+                   Height="42"
+                   HorizontalAlignment="Left"
+                   Stretch="Uniform"
+                   ToolTip="Document Validator" />
+            <Button Grid.Column="1" Content="{Binding ThemeToggleText}" Command="{Binding ToggleThemeCommand}" ToolTip="Alternar entre tema claro e escuro" />
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="PASTA RAIZ" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Text="Selecione o diretório que contém as pastas a validar." Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                </StackPanel>
+                <TextBox Grid.Column="1" MinWidth="280" Text="{Binding RootPath, UpdateSourceTrigger=PropertyChanged}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="10,0,0,0">
+                    <Button Content="Selecionar" Command="{Binding SelectFolderCommand}" />
+                    <Button Content="Analisar" Command="{Binding AnalyzeCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" />
+                    <Button Content="Cancelar" Command="{Binding CancelCommand}" IsEnabled="{Binding IsAnalyzing}" Margin="8,0,0,0" />
+                    <Button Content="Exportar CSV" Command="{Binding ExportCsvCommand}" Margin="8,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabItem Header="Modelos documentais">
+                <ContentControl Content="{Binding DocumentModels}" Margin="0,18,0,0">
+                    <ContentControl.ContentTemplate>                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="360" />
+                                        <ColumnDefinition Width="18" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled">
+                                            <StackPanel>
+                                                <TextBlock Text="CADASTRO RÁPIDO" Style="{StaticResource SectionLabel}" />
+                                                <TextBlock Text="Informe o código localizado no nome do PDF. Os demais campos são opcionais."
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Margin="0,4,0,16"
+                                                           TextWrapping="Wrap" />
+
+                                                <TextBlock Text="Código do modelo" Style="{StaticResource SectionLabel}" />
+                                                <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
+                                                         Margin="0,5,0,0"
+                                                         ToolTip="Exemplo: FPDO300" />
+
+                                                <TextBlock Text="Nome de exibição (opcional)"
+                                                           Style="{StaticResource SectionLabel}"
+                                                           Margin="0,12,0,0" />
+                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                         Margin="0,5,0,0"
+                                                         ToolTip="Se vazio, o próprio código será utilizado." />
+
+                                                <CheckBox Content="Documento obrigatório"
+                                                          IsChecked="{Binding IsRequired}"
+                                                          Margin="0,14,0,0" />
+
+                                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                                    <Button Content="Salvar" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" />
+                                                    <Button Content="Novo" Command="{Binding ClearCommand}" Margin="8,0,0,0" />
+                                                </StackPanel>
+
+                                                <Expander Header="Opções avançadas" Margin="0,18,0,0">
+                                                    <StackPanel Margin="0,12,0,0">
+                                                        <TextBlock Text="Ocorrências esperadas" Style="{StaticResource SectionLabel}" />
+                                                        <TextBox Text="{Binding ExpectedOccurrences}" Margin="0,5,0,0" />
+                                                        <TextBlock Text="Assinatura de conteúdo (opcional)"
+                                                                   Style="{StaticResource SectionLabel}"
+                                                                   Margin="0,12,0,0" />
+                                                        <TextBox Text="{Binding ContentSignature}"
+                                                                 Height="76"
+                                                                 Margin="0,5,0,0"
+                                                                 AcceptsReturn="True"
+                                                                 TextWrapping="Wrap"
+                                                                 VerticalContentAlignment="Top" />
+                                                        <CheckBox Content="Modelo ativo"
+                                                                  IsChecked="{Binding IsActive}"
+                                                                  Margin="0,12,0,0" />
+                                                        <Button Content="Desativar modelo selecionado"
+                                                                Command="{Binding DeactivateCommand}"
+                                                                Margin="0,12,0,0" />
+                                                    </StackPanel>
+                                                </Expander>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="MODELOS CADASTRADOS"
+                                                       Style="{StaticResource SectionLabel}"
+                                                       Margin="16,12" />
+                                            <DataGrid Grid.Row="1"
+                                                      ItemsSource="{Binding Items}"
+                                                      SelectedItem="{Binding SelectedItem}"
+                                                      AutoGenerateColumns="False"
+                                                      IsReadOnly="True"
+                                                      CanUserAddRows="False">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Código" Binding="{Binding Code}" />
+                                                    <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*" />
+                                                    <DataGridCheckBoxColumn Header="Obrigatório" Binding="{Binding IsRequired}" />
+                                                    <DataGridTextColumn Header="Ocorrências" Binding="{Binding ExpectedOccurrences}" />
+                                                    <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding IsActive}" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate></ContentControl.ContentTemplate>
+                </ContentControl>
+            </TabItem><TabItem Header="Análise">
+                <Grid Margin="0,18,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <UniformGrid Columns="6" Margin="0,0,0,16">
+                        <Border Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="PASTAS ANALISADAS" Style="{StaticResource SectionLabel}" /><TextBlock Text="{Binding AnalyzedFolders}" Style="{StaticResource MetricValue}" /></StackPanel></Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="COMPLETAS" Style="{StaticResource SectionLabel}" /><TextBlock Text="{Binding CompleteFolders}" Style="{StaticResource MetricValue}" /></StackPanel></Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="INCOMPLETAS" Style="{StaticResource SectionLabel}" /><TextBlock Text="{Binding IncompleteFolders}" Style="{StaticResource MetricValue}" /></StackPanel></Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="DIVERGENTES" Style="{StaticResource SectionLabel}" /><TextBlock Text="{Binding DivergentFolders}" Style="{StaticResource MetricValue}" /></StackPanel></Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="ERROS" Style="{StaticResource SectionLabel}" /><TextBlock Text="{Binding ErrorFolders}" Style="{StaticResource MetricValue}" Foreground="{DynamicResource ErrorBrush}" /></StackPanel></Border>
+                        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="TEMPO TOTAL" Style="{StaticResource SectionLabel}" /><TextBlock Text="{Binding TotalTime}" Style="{StaticResource MetricValue}" /></StackPanel></Border>
+                    </UniformGrid>
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                        <DataGrid ItemsSource="{Binding Results}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserReorderColumns="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100" />
+                                <DataGridTextColumn Header="Matrícula" Binding="{Binding Matricula}" Width="120" />
+                                <DataGridTextColumn Header="Pasta" Binding="{Binding Pasta}" Width="*" MinWidth="130" />
+                                <DataGridTextColumn Header="PDFs" Binding="{Binding QuantidadePdfs}" Width="60" />
+                                <DataGridTextColumn Header="Modelos identificados" Binding="{Binding ModelosEncontrados}" Width="2*" MinWidth="220" />
+                                <DataGridTextColumn Header="Pendências" Binding="{Binding Pendencias}" Width="2*" MinWidth="220" />
+                                <DataGridTextColumn Header="Páginas ind. / mescl." Binding="{Binding Paginas}" Width="125" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="7" Padding="12,8" Margin="0,16,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding ProgressText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock Grid.Column="1"
+                           Text="Desenvolvido por: Maycon Wisley"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="12" />
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

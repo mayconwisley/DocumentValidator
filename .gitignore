@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Documentos de exemplo podem conter dados pessoais; manter apenas localmente.
+/Exemplos/Tratamento/
