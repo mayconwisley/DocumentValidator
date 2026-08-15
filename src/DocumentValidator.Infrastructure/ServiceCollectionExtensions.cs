@@ -15,6 +15,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddDbContext<DocumentValidatorDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
         services.AddScoped<IDocumentModelRepository, DocumentModelRepository>();
+        services.AddScoped<IDocumentModelGroupRepository, DocumentModelGroupRepository>();
         services.AddSingleton<IDirectoryScanner, DirectoryScanner>();
         services.AddSingleton<IPdfDocumentReader, PdfDocumentReader>();
         services.AddSingleton<IValidationReportExporter, CsvValidationReportExporter>();

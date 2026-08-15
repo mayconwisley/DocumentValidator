@@ -17,6 +17,7 @@ public sealed class FolderValidationItemViewModel
         .Distinct(StringComparer.Ordinal));
     public string Pasta => Path.GetFileName(_result.FolderPath);
     public int QuantidadePdfs => _result.Documents.Count;
+    public string GruposIdentificados => string.Join(", ", (_result.DetectedGroups ?? []).Select(FormatGroup));
     public string ModelosEncontrados => string.Join(", ", _result.Documents
         .Where(document => document.ModelCode is not null)
         .Select(document => document.ModelCode)
@@ -46,4 +47,7 @@ public sealed class FolderValidationItemViewModel
         .Where(issue => issue.Type == type)
         .Select(issue => issue.ModelCode)
         .OfType<string>());
+
+    private static string FormatGroup(DocumentModelGroupMatch group) =>
+        string.IsNullOrWhiteSpace(group.Description) ? group.Code : $"{group.Code} - {group.Description}";
 }

@@ -2,6 +2,7 @@ namespace DocumentValidator.Domain.DocumentModels;
 
 public sealed class DocumentModel
 {
+    private readonly List<DocumentModelGroup> _groups = [];
     private DocumentModel() { }
 
     private DocumentModel(string code, string name, bool isRequired, int expectedOccurrences, string? contentSignature)
@@ -17,6 +18,7 @@ public sealed class DocumentModel
     public int ExpectedOccurrences { get; private set; }
     public string? ContentSignature { get; private set; }
     public bool IsActive { get; private set; }
+    public IReadOnlyCollection<DocumentModelGroup> Groups => _groups;
 
     public static DocumentModel Create(string code, string name, bool isRequired, int expectedOccurrences, string? contentSignature) =>
         new(code, name, isRequired, expectedOccurrences, contentSignature);
@@ -33,6 +35,12 @@ public sealed class DocumentModel
     }
 
     public void Deactivate() => IsActive = false;
+
+    public void SetGroups(IEnumerable<DocumentModelGroup> groups)
+    {
+        _groups.Clear();
+        _groups.AddRange(groups.DistinctBy(x => x.Id));
+    }
 
     private static string Required(string value, string parameterName) =>
         string.IsNullOrWhiteSpace(value) ? throw new ArgumentException("O valor é obrigatório.", parameterName) : value.Trim();

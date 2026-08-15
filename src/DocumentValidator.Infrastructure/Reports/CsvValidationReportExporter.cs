@@ -22,6 +22,7 @@ public sealed class CsvValidationReportExporter : IValidationReportExporter
             Matricula: JoinRegistrations(result),
             Pasta: Path.GetFileName(result.FolderPath),
             Status: FolderValidationStatusDisplay.ToPortuguese(result.Status),
+            GruposIdentificados: string.Join(" | ", (result.DetectedGroups ?? []).Select(FormatGroup)),
             ModelosEncontrados: string.Join(" | ", result.Documents
                 .Where(document => document.ModelCode is not null)
                 .Select(document => document.ModelCode)
@@ -47,10 +48,14 @@ public sealed class CsvValidationReportExporter : IValidationReportExporter
         .Select(issue => issue.ModelCode)
         .Where(static code => code is not null));
 
+    private static string FormatGroup(DocumentModelGroupMatch group) =>
+        string.IsNullOrWhiteSpace(group.Description) ? group.Code : $"{group.Code} - {group.Description}";
+
     private sealed record ExportRow(
         string Matricula,
         string Pasta,
         string Status,
+        string GruposIdentificados,
         string ModelosEncontrados,
         string Ausentes,
         string Duplicados,

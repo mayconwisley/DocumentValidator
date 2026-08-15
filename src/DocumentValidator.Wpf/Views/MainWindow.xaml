@@ -74,7 +74,59 @@
         <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Modelos documentais">
                 <ContentControl Content="{Binding DocumentModels}" Margin="0,18,0,0">
-                    <ContentControl.ContentTemplate>                            <DataTemplate>
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate>
+                            <TabControl>
+                                <TabItem Header="1. Grupos de modelos" DataContext="{Binding Groups}">
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="360" />
+                                            <ColumnDefinition Width="18" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource Card}">
+                                            <StackPanel>
+                                                <TextBlock Text="CADASTRE O GRUPO PRIMEIRO" Style="{StaticResource SectionLabel}" />
+                                                <TextBlock Text="Use o código que identifica o conjunto de relatórios. A descrição é opcional."
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Margin="0,4,0,16"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Text="Código do grupo" Style="{StaticResource SectionLabel}" />
+                                                <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,0" />
+                                                <TextBlock Text="Descrição (opcional)" Style="{StaticResource SectionLabel}" Margin="0,12,0,0" />
+                                                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,0" />
+                                                <CheckBox Content="Grupo ativo" IsChecked="{Binding IsActive}" Margin="0,12,0,0" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                                    <Button Content="Salvar grupo" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" />
+                                                    <Button Content="Novo grupo" Command="{Binding ClearCommand}" Margin="8,0,0,0" />
+                                                </StackPanel>
+                                                <Button Content="Desativar grupo selecionado" Command="{Binding DeactivateCommand}" Margin="0,10,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <TextBlock Text="GRUPOS CADASTRADOS" Style="{StaticResource SectionLabel}" Margin="16,12" />
+                                                <DataGrid Grid.Row="1"
+                                                          ItemsSource="{Binding Items}"
+                                                          SelectedItem="{Binding SelectedItem}"
+                                                          AutoGenerateColumns="False"
+                                                          IsReadOnly="True"
+                                                          CanUserAddRows="False">
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn Header="Código" Binding="{Binding Code}" Width="140" />
+                                                        <DataGridTextColumn Header="Descrição" Binding="{Binding Description}" Width="*" />
+                                                        <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding IsActive}" Width="70" />
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </TabItem>
+                                <TabItem Header="2. Modelos do grupo">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="360" />
@@ -87,14 +139,37 @@
                                                       HorizontalScrollBarVisibility="Disabled">
                                             <StackPanel>
                                                 <TextBlock Text="CADASTRO RÁPIDO" Style="{StaticResource SectionLabel}" />
-                                                <TextBlock Text="Informe o código localizado no nome do PDF. Os demais campos são opcionais."
+                                                <TextBlock Text="Selecione o grupo e informe os modelos que fazem parte dele."
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            Margin="0,4,0,16"
                                                            TextWrapping="Wrap" />
 
+                                                <TextBlock Text="Grupo selecionado" Style="{StaticResource SectionLabel}" />
+                                                <ComboBox ItemsSource="{Binding AvailableGroups}"
+                                                          SelectedItem="{Binding SelectedGroup}"
+                                                          Margin="0,5,0,0"
+                                                          Foreground="{DynamicResource TextPrimaryBrush}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding DisplayName}"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <TextBlock Text="Para reutilizar um modelo em outro grupo, selecione o novo grupo, informe o mesmo código e salve."
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Margin="0,5,0,0"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Text="Modelos sem grupo também aparecem na lista e podem ser associados ao salvá-los."
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Margin="0,3,0,0"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap" />
+
                                                 <TextBlock Text="Código do modelo" Style="{StaticResource SectionLabel}" />
                                                 <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
-                                                         Margin="0,5,0,0"
+                                                         Margin="0,12,0,0"
                                                          ToolTip="Exemplo: FPDO300" />
 
                                                 <TextBlock Text="Nome de exibição (opcional)"
@@ -134,6 +209,7 @@
                                                                 Margin="0,12,0,0" />
                                                     </StackPanel>
                                                 </Expander>
+
                                             </StackPanel>
                                         </ScrollViewer>
                                     </Border>
@@ -144,7 +220,7 @@
                                                 <RowDefinition Height="Auto" />
                                                 <RowDefinition Height="*" />
                                             </Grid.RowDefinitions>
-                                            <TextBlock Text="MODELOS CADASTRADOS"
+                                            <TextBlock Text="MODELOS ASSOCIADOS AO GRUPO"
                                                        Style="{StaticResource SectionLabel}"
                                                        Margin="16,12" />
                                             <DataGrid Grid.Row="1"
@@ -156,6 +232,7 @@
                                                 <DataGrid.Columns>
                                                     <DataGridTextColumn Header="Código" Binding="{Binding Code}" />
                                                     <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="*" />
+                                                    <DataGridTextColumn Header="Vínculo" Binding="{Binding Vinculo}" Width="100" />
                                                     <DataGridCheckBoxColumn Header="Obrigatório" Binding="{Binding IsRequired}" />
                                                     <DataGridTextColumn Header="Ocorrências" Binding="{Binding ExpectedOccurrences}" />
                                                     <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding IsActive}" />
@@ -164,7 +241,10 @@
                                         </Grid>
                                     </Border>
                                 </Grid>
-                            </DataTemplate></ContentControl.ContentTemplate>
+                                </TabItem>
+                            </TabControl>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
                 </ContentControl>
             </TabItem><TabItem Header="Análise">
                 <Grid Margin="0,18,0,0">
@@ -194,6 +274,7 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Header="PDFs" Binding="{Binding QuantidadePdfs}" Width="60" />
+                                <DataGridTextColumn Header="Grupo identificado" Binding="{Binding GruposIdentificados}" Width="180" />
                                 <DataGridTextColumn Header="Modelos identificados" Binding="{Binding ModelosEncontrados}" Width="2*" MinWidth="220">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">

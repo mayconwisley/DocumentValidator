@@ -12,6 +12,16 @@ public interface IDocumentModelRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
+public interface IDocumentModelGroupRepository
+{
+    Task<IReadOnlyList<DocumentModelGroup>> GetAllAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<DocumentModelGroup>> GetAllActiveAsync(CancellationToken cancellationToken);
+    Task<DocumentModelGroup?> GetByCodeAsync(string code, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DocumentModelGroup>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+    Task AddAsync(DocumentModelGroup group, CancellationToken cancellationToken);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
 public sealed record FolderScanResult(string FolderPath, IReadOnlyList<string> PdfFiles);
 public interface IDirectoryScanner { Task<IReadOnlyList<FolderScanResult>> ScanAsync(string rootPath, CancellationToken cancellationToken); }
 

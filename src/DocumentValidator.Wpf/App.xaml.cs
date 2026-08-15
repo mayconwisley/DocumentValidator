@@ -34,6 +34,10 @@ public partial class App : System.Windows.Application
         serviceCollection.AddTransient<CreateDocumentModelUseCase>();
         serviceCollection.AddTransient<UpdateDocumentModelUseCase>();
         serviceCollection.AddTransient<DeactivateDocumentModelUseCase>();
+        serviceCollection.AddTransient<GetDocumentModelGroupsUseCase>();
+        serviceCollection.AddTransient<CreateDocumentModelGroupUseCase>();
+        serviceCollection.AddTransient<UpdateDocumentModelGroupUseCase>();
+        serviceCollection.AddTransient<DeactivateDocumentModelGroupUseCase>();
         serviceCollection.AddSingleton<MainViewModel>();
         _services = serviceCollection.BuildServiceProvider();
         try

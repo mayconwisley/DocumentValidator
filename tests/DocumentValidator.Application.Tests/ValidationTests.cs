@@ -64,6 +64,27 @@ public sealed class ValidationTests
     }
 
     [Fact]
+    public async Task ValidateFolder_IdentificaGrupoPelosModelosEncontrados()
+    {
+        var admission = DocumentModelGroup.Create("001", "Documentos admissionais");
+        var termination = DocumentModelGroup.Create("002", "Documentos rescisórios");
+        var contract = DocumentModel.Create("FPDO100", "Contrato", true, 1, null);
+        var badge = DocumentModel.Create("FPDO102", "Crachá", true, 1, null);
+        var terminationForm = DocumentModel.Create("HRDO100", "Rescisão", true, 1, null);
+        contract.SetGroups([admission]);
+        badge.SetGroups([admission]);
+        terminationForm.SetGroups([termination]);
+
+        var result = await Validate(
+            [contract, badge, terminationForm],
+            ["000-FPDO100.COL-A.pdf", "000-FPDO102.COL-A.pdf"]);
+
+        Assert.Equal(FolderValidationStatus.Complete, result.Status);
+        var group = Assert.Single(result.DetectedGroups!);
+        Assert.Equal("001", group.Code);
+    }
+
+    [Fact]
     public async Task ValidateFolder_IndicaDuplicidadeEDesconhecido()
     {
         var model = DocumentModel.Create("FPDO100", "Contrato", true, 1, null);

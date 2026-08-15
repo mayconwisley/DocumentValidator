@@ -18,5 +18,16 @@ public sealed class DocumentModelConfiguration : IEntityTypeConfiguration<Docume
         builder.Property(x => x.ContentSignature).HasColumnName("content_signature");
         builder.Property(x => x.IsActive).HasColumnName("is_active");
         builder.HasIndex(x => x.Code).IsUnique();
+        builder.HasMany(x => x.Groups)
+            .WithMany()
+            .UsingEntity<Dictionary<string, object>>(
+                "document_model_group_memberships",
+                group => group.HasOne<DocumentModelGroup>().WithMany().HasForeignKey("document_model_group_id").OnDelete(DeleteBehavior.Cascade),
+                model => model.HasOne<DocumentModel>().WithMany().HasForeignKey("document_model_id").OnDelete(DeleteBehavior.Cascade),
+                membership =>
+                {
+                    membership.ToTable("document_model_group_memberships");
+                    membership.HasKey("document_model_id", "document_model_group_id");
+                });
     }
 }

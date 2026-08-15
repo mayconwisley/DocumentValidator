@@ -21,6 +21,7 @@ public partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _cancellationTokenSource;
     public ObservableCollection<FolderValidationItemViewModel> Results { get; } = [];
     public DocumentModelsViewModel DocumentModels { get; }
+    public DocumentModelGroupsViewModel DocumentModelGroups { get; }
     [ObservableProperty] private string rootPath = string.Empty;
     [ObservableProperty] private int selectedTabIndex;
     [ObservableProperty] private bool isAnalyzing;
@@ -34,12 +35,22 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool isDarkTheme;
     public string ThemeToggleText => IsDarkTheme ? "Tema claro" : "Tema escuro";
     public ImageSource BrandLogo => IsDarkTheme ? DarkBrandLogo : LightBrandLogo;
-    public MainViewModel(IServiceScopeFactory scopeFactory, IFolderPickerService picker, IDialogService dialogs, IThemeService themes) { _scopeFactory = scopeFactory; _picker = picker; _dialogs = dialogs; _themes = themes; IsDarkTheme = themes.IsDarkTheme; DocumentModels = new(scopeFactory, dialogs); }
-    public async Task InitializeAsync() => await DocumentModels.LoadAsync();
+    public MainViewModel(IServiceScopeFactory scopeFactory, IFolderPickerService picker, IDialogService dialogs, IThemeService themes)
+    {
+        _scopeFactory = scopeFactory; _picker = picker; _dialogs = dialogs; _themes = themes; IsDarkTheme = themes.IsDarkTheme;
+        DocumentModelGroups = new(scopeFactory, dialogs);
+        DocumentModels = new(scopeFactory, dialogs) { Groups = DocumentModelGroups };
+        DocumentModelGroups.Changed += DocumentModels.LoadAsync;
+    }
+    public async Task InitializeAsync()
+    {
+        await DocumentModels.LoadAsync();
+        await DocumentModelGroups.LoadAsync();
+    }
     [RelayCommand] private void SelectFolder() { var selected = _picker.SelectFolder(); if (selected is not null) RootPath = selected; }
     [RelayCommand(CanExecute = nameof(CanAnalyze))] private async Task AnalyzeAsync()
     {
-                SelectedTabIndex = 1;
+        SelectedTabIndex = 1;
         if (!Directory.Exists(RootPath)) { _dialogs.Error("Selecione uma pasta raiz válida."); return; }
         IsAnalyzing = true; AnalyzeCommand.NotifyCanExecuteChanged(); Results.Clear(); ResetSummary(); _cancellationTokenSource = new(); var stopwatch = Stopwatch.StartNew();
         try
@@ -69,7 +80,6 @@ public partial class MainViewModel : ObservableObject
         try { await using var scope = _scopeFactory.CreateAsyncScope(); var values = Results.Select(x => x.Result).ToArray(); await scope.ServiceProvider.GetRequiredService<IValidationReportExporter>().ExportAsync(path, values, CancellationToken.None); _dialogs.Information("CSV exportado com sucesso."); } catch (Exception exception) { _dialogs.Error($"Falha ao exportar CSV: {exception.Message}"); }
     }
     private void ResetSummary() { AnalyzedFolders = CompleteFolders = IncompleteFolders = DivergentFolders = ErrorFolders = 0; TotalTime = "-"; ProgressText = "Iniciando análise..."; }
-
     private static ImageSource LoadBrandLogo(string fileName)
     {
         var imagePath = Path.Combine(AppContext.BaseDirectory, "Assets", "Branding", fileName);

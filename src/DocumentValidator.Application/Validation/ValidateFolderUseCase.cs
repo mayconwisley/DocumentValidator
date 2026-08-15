@@ -18,7 +18,16 @@ public sealed class ValidateFolderUseCase(IPdfDocumentReader pdfReader, Document
             if (!byCode.TryGetValue(code, out var files)) byCode[code] = files = [];
             files.Add(file);
         }
-        foreach (var model in models.Values)
+
+        var groupResolution = ResolveGroup(models, byCode.Keys);
+        if (groupResolution.IsAmbiguous)
+            issues.Add(new(ValidationIssueType.ModelGroupAmbiguous, $"Mais de um grupo corresponde aos modelos encontrados: {string.Join(", ", groupResolution.Groups.Select(x => x.Code))}."));
+        else if (groupResolution.IsNotIdentified)
+            issues.Add(new(ValidationIssueType.ModelGroupNotIdentified, "Não foi possível identificar um grupo de modelos compatível com os modelos encontrados."));
+
+        var validationModels = groupResolution.ValidationModels;
+
+        foreach (var model in validationModels.Values)
         {
             byCode.TryGetValue(model.Code, out var occurrences);
             var count = occurrences?.Count ?? 0;
@@ -49,7 +58,7 @@ public sealed class ValidateFolderUseCase(IPdfDocumentReader pdfReader, Document
             if (code is null) { documents.Add(new(file, Path.GetFileName(file), null, null, reads[file].PageCount, DocumentValidationStatus.Unrecognized, "PDF não reconhecido.")); issues.Add(new(ValidationIssueType.UnrecognizedDocument, "PDF não reconhecido.", FilePath: file)); continue; }
             var status = DocumentValidationStatus.Valid;
             string? message = null;
-            if (byCode[code].Count > models[code].ExpectedOccurrences) { status = DocumentValidationStatus.Duplicate; message = "Ocorrência duplicada."; }
+            if (validationModels.TryGetValue(code, out var validationModel) && byCode[code].Count > validationModel.ExpectedOccurrences) { status = DocumentValidationStatus.Duplicate; message = "Ocorrência duplicada."; }
             if (models[code].ContentSignature is { } signature && !TextNormalizer.Normalize(string.Join(" ", reads[file].Pages)).Contains(TextNormalizer.Normalize(signature), StringComparison.Ordinal))
             {
                 status = DocumentValidationStatus.ContentMismatch; message = "Assinatura de conteúdo não encontrada.";
@@ -60,11 +69,54 @@ public sealed class ValidateFolderUseCase(IPdfDocumentReader pdfReader, Document
         if (merged.IsAmbiguous) issues.Add(new(ValidationIssueType.MergedPdfAmbiguous, "Não foi possível identificar o PDF mesclado com segurança."));
         if (merged.FilePath is not null && !merged.IsCompatible) issues.Add(new(ValidationIssueType.MergedPdfPagesMismatch, "A quantidade de páginas do PDF mesclado é incompatível com os documentos individuais.", FilePath: merged.FilePath));
         var statusFolder = ResolveStatus(issues);
-        return new(folder.FolderPath, documents, issues, individualPages, merged.ContentPages, statusFolder, merged.FilePath);
+        return new(folder.FolderPath, documents, issues, individualPages, merged.ContentPages, statusFolder, merged.FilePath, groupResolution.Groups);
     }
 
     private static FolderValidationStatus ResolveStatus(IReadOnlyCollection<ValidationIssue> issues) =>
         issues.Any(x => x.Type == ValidationIssueType.PdfReadError) ? FolderValidationStatus.Error :
         issues.Any(x => x.Type == ValidationIssueType.MissingRequired) ? FolderValidationStatus.Incomplete :
         issues.Count > 0 ? FolderValidationStatus.Divergent : FolderValidationStatus.Complete;
+
+    private static GroupResolution ResolveGroup(IReadOnlyDictionary<string, DocumentModel> models, IEnumerable<string> foundCodes)
+    {
+        var codes = foundCodes.ToArray();
+        var availableGroups = models.Values
+            .SelectMany(model => model.Groups)
+            .Where(group => group.IsActive)
+            .DistinctBy(group => group.Id)
+            .ToArray();
+
+        if (availableGroups.Length == 0)
+            return GroupResolution.Legacy(models);
+
+        if (codes.Length == 0)
+            return GroupResolution.NotIdentified;
+
+        var matches = availableGroups
+            .Where(group => codes.All(code => models[code].Groups.Any(modelGroup => modelGroup.Id == group.Id)))
+            .Select(group => new DocumentModelGroupMatch(group.Code, group.Description))
+            .OrderBy(group => group.Code, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (matches.Length != 1)
+            return matches.Length == 0 ? GroupResolution.NotIdentified : GroupResolution.Ambiguous(matches);
+
+        var selected = matches[0];
+        var validationModels = models
+            .Where(pair => pair.Value.Groups.Any(group => string.Equals(group.Code, selected.Code, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        return GroupResolution.Identified(selected, validationModels);
+    }
+
+    private sealed record GroupResolution(
+        IReadOnlyList<DocumentModelGroupMatch> Groups,
+        IReadOnlyDictionary<string, DocumentModel> ValidationModels,
+        bool IsAmbiguous,
+        bool IsNotIdentified)
+    {
+        public static GroupResolution Legacy(IReadOnlyDictionary<string, DocumentModel> models) => new([], models, false, false);
+        public static GroupResolution NotIdentified { get; } = new([], new Dictionary<string, DocumentModel>(StringComparer.OrdinalIgnoreCase), false, true);
+        public static GroupResolution Identified(DocumentModelGroupMatch group, IReadOnlyDictionary<string, DocumentModel> models) => new([group], models, false, false);
+        public static GroupResolution Ambiguous(IReadOnlyList<DocumentModelGroupMatch> groups) => new(groups, new Dictionary<string, DocumentModel>(StringComparer.OrdinalIgnoreCase), true, false);
+    }
 }
